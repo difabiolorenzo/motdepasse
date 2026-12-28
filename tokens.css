@@ -1,0 +1,106 @@
+/* Système de design « Mot de passe » : les valeurs de base, reprises du style d'origine (2016).
+   Les composants (style.css) n'utilisent que ces variables.
+   « Ajusté » signale une valeur modifiée pour le contraste (WCAG 2, niveau AA). */
+
+:root {
+    /* Le plateau : dégradé vertical */
+    --bleu-haut: #0ca0bd;      /* ajusté, était #0dafce : titre blanc 3,1:1 au lieu de 2,6:1 */
+    --bleu-bas: #0662b8;
+
+    /* Les pièces dorées : boutons, mot, chronomètre, suivi */
+    --or: #f8dd44;
+    --ambre: #c67a20;          /* ajouté : le blanc du texte y atteint 3,4:1 (grand texte gras) */
+    --bronze: #b35313;
+    --degrade-or: linear-gradient(var(--or), var(--ambre) min(25%, 0.75rem), var(--bronze) 75%);
+    --blanc: #ffffff;
+
+    /* Le même relief dans les autres couleurs : reflet, corps, fond */
+    --trouve-reflet: #a9ea86;
+    --trouve-fonce: #2f8f09;   /* blanc dessus 4,2:1 */
+    --trouve-fond: #1e6603;
+    --degrade-trouve: linear-gradient(var(--trouve-reflet), var(--trouve-fonce) min(25%, 0.75rem), var(--trouve-fond) 75%);
+    --rate-reflet: #ff9a8c;
+    --rate-fonce: #c40d0d;     /* blanc dessus 6,2:1 */
+    --rate-fond: #8a0000;
+    --degrade-rate: linear-gradient(var(--rate-reflet), var(--rate-fonce) min(25%, 0.75rem), var(--rate-fond) 75%);
+    --passe-reflet: #ffc978;
+    --passe-fonce: #cc5f00;    /* blanc dessus 4,1:1 */
+    --passe-fond: #9a4300;
+    --degrade-passe: linear-gradient(var(--passe-reflet), var(--passe-fonce) min(25%, 0.75rem), var(--passe-fond) 75%);
+    --nuit-reflet: #4f9be0;
+    --nuit: #0a56a0;           /* blanc dessus 7,2:1 */
+    --nuit-fond: #063a70;
+    --nuit-bord: var(--nuit-fond);
+    --degrade-nuit: linear-gradient(var(--nuit-reflet), var(--nuit) min(25%, 0.75rem), var(--nuit-fond) 75%);
+
+    --ombre-piece: 0 2px 0 0 #00000080;
+    --halo: 0 0 20px var(--bronze);
+
+    /* Les résultats : toujours avec une icône ou un texte */
+    --trouve: #41c40d;         /* jeton, icône noire dessus 6,7:1 */
+    --rate: #c40d0d;           /* jeton, icône blanche dessus 6,2:1 */
+    --passe: #ffa500;          /* jeton, icône noire dessus 7,8:1 */
+    --passe-2: #cf8600;
+    --pastille: #252525;       /* icône posée sur le vert ou l'orange */
+    --attente: #cfe0f2;        /* contour des jetons */
+    --etiquette: #00000073;    /* fond des étiquettes : assombrit la pièce, blanc dessus 7:1 ou plus */
+
+    /* Cartes et fenêtres */
+    --papier: #ffffff;
+    --encre: #212529;
+    --filet: #dee2e6;
+    --gris: #6c757d;           /* contour des réglages 4,7:1 */
+    --lien: var(--nuit);       /* liens et réglages actifs 7,2:1 */
+    --bord-carte: #00000020;
+    --bord-curseur: #868e96;
+
+    /* Typographie : la police de l'appareil, comme dans la version d'origine */
+    --police: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --police-code: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    --texte: 1rem;
+    --texte-etiquette: 0.875rem;
+    --titre-fenetre: 1.25rem;
+    --texte-bouton: 1.5rem;
+    --texte-reponse: 1.1875rem;
+    --titre-carte: 1.5rem;
+    --mot: clamp(2rem, 1rem + 4.5vw, 5rem); /* grandit avec l'écran, pour être lu de loin */
+    --titre-jeu: 3rem;
+    --interlettre: 3px;
+
+    /* Espacements */
+    --espace-1: 0.25rem;
+    --espace-2: 0.5rem;
+    --espace-3: 0.75rem;
+    --espace-4: 1rem;
+    --espace-6: 1.5rem;
+
+    /* Formes */
+    --rayon-carte: 0.5rem;     /* zones à lire : coins peu arrondis, pour bien les délimiter */
+    --rayon-piece: 20px;       /* pièces du jeu */
+    --rayon-bouton: 10vw;
+    --cible: 3rem;             /* taille minimale d'une zone à toucher */
+    --largeur-bouton: 25rem;
+    --largeur-carte: 37.5rem;
+
+    /* Mouvement */
+    --duree: 0.25s;
+}
+
+/* Mode sombre : suit le réglage de l'appareil. Les pièces du jeu gardent leurs couleurs ;
+   seuls le plateau, les cartes et leurs textes s'assombrissent. */
+@media (prefers-color-scheme: dark) {
+    :root {
+        --bleu-haut: #0b4a5e;
+        --bleu-bas: #051a38;
+        --nuit-bord: #4f9be0;      /* détache les pièces bleu nuit du plateau sombre */
+        --ombre-piece: 0 2px 0 0 #000000b0;
+
+        --papier: #10243c;
+        --encre: #e8eff7;          /* sur papier 13:1 */
+        --filet: #2f4a68;
+        --gris: #9db4cc;
+        --lien: #8cc4ff;           /* sur papier 8:1 */
+        --bord-carte: #2f4a68;
+        --bord-curseur: #7f97b0;
+    }
+}

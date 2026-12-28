@@ -1,291 +1,413 @@
-:root {
-    --password_2009: #180000;
-    --password_2016_shade_1: #0dafce;
-    --password_2016_shade_2: #0662b8;
-    --password_2016_shield_1: #f8dd44;
-    --password_2016_shield_2: #b35313;
-    --password_2016_background: #462b00;
-    --password_2025_shade_1: #070317;
-    --password_2025_shade_2: #29095f;
-    --password_2025_shade_3: #1303273b;
-    --password_2025_shade_4: #3208389e;
-    --password-disabled: #b30000;
-    --password-correct: #41c40d;
-    --password-pass: #ffa500;
-    --password-pass_2:#cf8600;
-    --password-shake-distance: 1vw;
+/* Composants du jeu. Les couleurs, tailles et espacements viennent de tokens.css. */
+
+/* ---------- Base ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+    color-scheme: light dark;
+    background: var(--bleu-bas);
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
 }
 
+body {
+    margin: 0;
+    color: var(--encre);
+    font: 400 var(--texte)/1.5 var(--police);
+}
+
+h1, h2, p, ul, ol { margin: 0; padding: 0; }
+button, input { font: inherit; color: inherit; }
+a { color: var(--lien); }
+[hidden] { display: none !important; }
+
+:focus-visible { outline: 3px solid var(--blanc); outline-offset: 3px; }
+.carte :focus-visible, .fenetre :focus-visible { outline-color: var(--lien); }
+
+.visuellement-cache {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* ---------- Icône ---------- */
+.icone {
+    width: 1.5em;
+    height: 1.5em;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* ---------- Plateau ---------- */
 .page {
-    padding: 0;
-    height: 100vh;
-}
-
-.centered {
     display: flex;
-    justify-content: center;
     flex-direction: column;
     align-items: center;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding:
+        max(var(--espace-2), env(safe-area-inset-top))
+        max(var(--espace-2), env(safe-area-inset-right))
+        max(var(--espace-2), env(safe-area-inset-bottom))
+        max(var(--espace-2), env(safe-area-inset-left));
+    background: linear-gradient(180deg, var(--bleu-haut), var(--bleu-bas));
+}
+/* Centré quand il y a la place, défilable sinon : rien ne sort par le haut. */
+.accueil::before, .accueil::after { content: ""; margin: auto; }
+
+#title {
+    margin: 5vh 0;
+    color: var(--blanc);
+    font-size: min(var(--titre-jeu), 13vw);
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+    text-transform: uppercase;
 }
 
-div#menu, div#game {
-    background-color: var(--password_2009_shade_1);
-    background-image: linear-gradient(180deg, var(--password_2016_shade_1), var(--password_2016_shade_2));
+/* ---------- Bouton : une pièce dorée ---------- */
+.bouton {
+    display: inline-flex;
+    align-items: center;
     justify-content: center;
-    padding: 1vw;
+    width: min(80vw, var(--largeur-bouton));
+    max-width: 100%;
+    min-height: max(var(--cible), min(7.5vh, 4rem));
+    margin: max(0.5vw, 3px);
+    padding: var(--espace-1) var(--espace-4);
+    border: 1px solid var(--bronze);
+    border-radius: var(--rayon-bouton);
+    background: var(--bronze) var(--degrade-or);
+    color: var(--blanc);
+    font-size: var(--texte-bouton);
+    font-weight: 700;
+    line-height: 1.2;
+    text-shadow: var(--halo);
+    box-shadow: var(--ombre-piece);
+    cursor: pointer;
+    touch-action: manipulation;
+}
+/* Bouton secondaire : même relief, en bleu, avec un contour blanc */
+.bouton-second { border: 2px solid var(--blanc); background: var(--nuit-fond) var(--degrade-nuit); text-shadow: none; }
+
+.bouton:disabled { cursor: progress; }
+.bouton:active { border-color: var(--blanc); }
+@media (hover: hover) {
+    .bouton-rond:hover { box-shadow: 0 0 0 1px var(--blanc), var(--ombre-piece); }
+    .bouton:not(:disabled):hover { border-color: var(--blanc); box-shadow: 0 0 0 1px var(--blanc), var(--ombre-piece); }
 }
 
-button#exit_button {
-    position: absolute;
-    top: 0;
-    left: 0;
-    border: 0;
-    height: 7.5vh;
-    width: 7.5vh;
+/* Bouton rond : quitter la partie, fermer une fenêtre */
+.bouton-rond {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 2px solid var(--blanc);
     border-radius: 50%;
-    margin: 2.5vh;
+    background: var(--nuit-fond) var(--degrade-nuit);
+    box-shadow: var(--ombre-piece);
+    color: var(--blanc);
+    cursor: pointer;
+}
+.bouton-rond .icone { width: 60%; height: 60%; }
+#exit_button {
+    position: absolute;
+    top: max(2.5vh, env(safe-area-inset-top));
+    left: max(2.5vh, env(safe-area-inset-left));
+    width: max(var(--cible), min(7.5vh, 4rem));
+    height: max(var(--cible), min(7.5vh, 4rem));
 }
 
-div#password_ingame_status {
+/* ---------- Carte ---------- */
+.carte {
+    width: min(100%, var(--largeur-carte));
+    max-width: 100%;
+    margin: var(--espace-2) 0;
+    padding: var(--espace-3) var(--espace-4);
+    border: 1px solid var(--bord-carte);
+    border-radius: var(--rayon-carte);
+    background: var(--papier);
+    box-shadow: var(--ombre-piece);
+    color: var(--encre);
+}
+.carte h2 { margin-bottom: var(--espace-2); font-size: var(--titre-carte); font-weight: 500; line-height: 1.2; }
+.carte ul { padding-left: 2rem; }
+.credits a { display: inline-block; padding-block: var(--espace-1); }
+.credits code { font: 0.875em var(--police-code); }
+
+/* ---------- Message ---------- */
+.message { text-align: center; font-weight: 600; }
+.message:empty { display: none; }
+
+/* ---------- Partie ---------- */
+.partie { position: relative; }
+.partie-centre {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-width: 0;
+    padding-block: var(--espace-2);
+}
+
+/* ---------- Écusson : forme commune du mot, du chronomètre, du suivi et du récapitulatif.
+   Doré pour le mot ; bleu nuit pour ce qui informe sans se toucher. ---------- */
+.ecusson {
+    border: 1px solid var(--bronze);
+    border-radius: var(--rayon-piece);
+    background: var(--bronze) var(--degrade-or);
+    box-shadow: var(--ombre-piece);
+    color: var(--blanc);
+    font-weight: 700;
+    letter-spacing: var(--interlettre);
+    text-align: center;
+    text-shadow: var(--halo);
+}
+
+.chrono {
+    width: 10rem;
+    margin: var(--espace-1);
+    font-size: 1.5rem;
+    font-variant-numeric: tabular-nums;
+}
+.ecusson-info {
+    border-color: var(--nuit-bord);
+    background: var(--nuit-fond) var(--degrade-nuit);
+    text-shadow: none;
+}
+/* Dernières secondes : rouge et plus grand, sans clignoter */
+.chrono.urgent {
+    margin-block: var(--espace-3);
+    border-color: var(--rate-fond);
+    background: var(--rate-fond) var(--degrade-rate);
+    text-shadow: none;
+    transform: scale(1.25);
+}
+
+/* ---------- Suivi : un jeton par mot ---------- */
+.suivi {
     display: flex;
     flex-wrap: wrap;
-}
-
-div#password_ingame_recap {
-    width: 50%;
-}
-
-div#password_ingame_content {
-    display: flex;
     justify-content: center;
+    margin: var(--espace-1);
+    padding: 0 var(--espace-1);
+    list-style: none;
+}
+.jeton {
+    display: grid;
+    place-items: center;
+    width: max(3vh, 1.625rem);
+    height: max(3vh, 1.625rem);
+    margin: 5px;
+    border: 2px solid var(--attente);
+    border-radius: 50%;
+    color: var(--pastille);
+}
+.jeton .icone { width: 80%; height: 80%; stroke-width: 4; }
+.jeton.correct { background: var(--trouve); }
+.jeton.disabled { background: var(--rate); color: var(--blanc); }
+.jeton.pass { background: var(--passe); }
+/* Le mot en cours : un anneau doré, comme le mot lui-même */
+.jeton.highlighted { border-color: var(--or); outline: 3px solid var(--or); }
+
+/* ---------- Le mot à deviner ---------- */
+.mot {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    max-width: 100%;
+    min-width: 8rem;
+    min-height: 4rem;
+    margin: 5px;
+    padding: 0.25em max(var(--espace-6), 0.5em);
+    font-size: var(--mot);
+    line-height: 1.2;
+}
+.mot:focus { outline: none; }
+/* script.js réduit la taille des mots longs pour qu'ils tiennent en entier. */
+.ajuste { display: block; min-width: 0; max-width: 100%; white-space: nowrap; }
+.ajuste.coupe { padding-top: 0.125rem; white-space: normal; overflow-wrap: anywhere; }
+
+/* ---------- Commandes ---------- */
+.commandes { display: flex; justify-content: center; width: 100%; }
+/* Icône dans un rond de la couleur du résultat, comme dans le suivi, et le mot dessous */
+.commandes .bouton {
+    flex: 0 1 var(--largeur-bouton);
     flex-direction: column;
-    align-items: center;
+    gap: 0.125rem;
+    min-width: 0;
+    padding: var(--espace-3) var(--espace-1) var(--espace-2);
+    font-size: min(var(--texte-reponse), 7.5vw);
 }
+.commandes .rond {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    background: var(--passe);
+    color: var(--pastille);
+}
+.commandes .rond-trouve { background: var(--trouve); }
+.commandes .rond-rate { background: var(--rate); color: var(--blanc); }
+.commandes .icone { width: 70%; height: 70%; stroke-width: 3.5; }
 
-.password-button {
-    width: 100vw;
-    border-radius: 5px;
-    color: white;
-    padding: 1vh 1vw 1vh 1vw;
-    font-weight: bold;
-    transition: 0.25s;
-    text-shadow: 0 0 20px #575757;
-    height: 7.5vh;
+/* ---------- Fenêtre ---------- */
+.fenetre {
+    width: min(100% - 1rem, 31.25rem);
+    max-height: calc(100vh - 1rem);
+    max-height: calc(100dvh - 1rem);
+    padding: var(--espace-2);
+    border: 1px solid var(--bord-carte);
+    border-radius: var(--rayon-carte);
+    background: var(--papier);
+    color: var(--encre);
+    overflow: auto;
+    overscroll-behavior: contain;
 }
-
-.password_2009 .password-button {
-    border: 3px solid var(--gray);
-    background: linear-gradient(135deg, #000000, #494949);
-}
-.password_2016 .password-button {
-    border: 1px solid var(--password_2016_shield_2);
-    background-color: var(--password_2016_shield_1);
-    text-shadow: 0 0 20px var(--password_2016_shield_2);
-    background-image: linear-gradient(var(--password_2016_shield_1), var(--password_2016_shield_2) 75%);
-    max-width: 80vw;
-    margin: 0.5vw;
-    border-radius: 10vw;
-    font-size: x-large;
-}
-
-.password-button:hover {
-    color:white;
-    border: 2px solid white;
-}
-.password-button:hover {
-    color:white;
-}
-
-#password_ingame_display {
-    font-size: 2rem;
-    padding: 0.5rem 1.5rem;
-    margin: 5px;
-    max-width: 90vw;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    overflow: hidden;
-}
-#password_timer {
-    font-size: 1.5rem;
-    /* margin-left: auto; */
-    padding: 0 1.5rem;
-    width: 10rem;
-}
-
-.password-shield {
-    justify-content: center;
-    margin: 1vw;
-    border-radius: 20px;
-    background-color: black;
-    font-weight: bold;
-    letter-spacing: 3px;
-    align-items: center;
-    transition: 0.25s;
-}
-
-
-.material-symbols {
-    font-size: xxx-large;
-}
-
-.password_2009 .password-shield {
-    border: 3px solid var(--password-disabled);
-    text-shadow: 0 0 20px red;
-    background-color: black;
-}
-#password_recap_placeholder .password-shield {
-    min-height : 5vh;
-    font-size: larger;
-}
-
-.password_2016 .password-shield, .modal.password_2016 .password-shield {
-    text-shadow: 0 0 20px var(--password_2016_shield_2);
-    border: 1px solid var(--password_2016_shield_2);
-    background-color: var(--password_2016_shield_1);
-    background-image: linear-gradient(var(--password_2016_shield_1), var(--password_2016_shield_2) 75%);
-    box-shadow: 0px 2px 0px 0px #00000080;
-    color: white;
-}
-.password_2016 #password_recap_placeholder .password-shield.disabled {
-      background-image: linear-gradient(var(--password-disabled));
-    color:white;
-    border-color:black;
-}
-.password_2016 #password_recap_placeholder .password-shield.correct {
-    background-image: linear-gradient(var(--password-correct));
-    color:white;
-    border-color:black;
-}
-
-.password_2016 .not-started .password-shield, .modal.password_2016 .password-shield {
-    text-shadow: 0 0 20px var(--password_2016_shield_2);
-    border: 1px solid var(--password_2016_shield_2);
-    background-color: var(--password_2016_shield_1);
-    background-image: linear-gradient(var(--password_2016_shield_1), var(--password_2016_shield_2) 75%);
-    box-shadow: 0px 2px 0px 0px #00000080;
-    color: #ffffff47;
-    opacity: 0;
-    height: 0;
-}
-
-#password_controls.not-started button {
-    opacity: 0.25;
-    transform: translateY(7.5vh);
-}
-
-.password_2025 #password_ingame_display.password-shield {
-    /* border: 3px solid var(--password-disabled); */
-    /* text-shadow: 0 0 20px red; */
-    /* background-color: black; */
-    height: 9vh; /* adjust to control the size  */
-    width: 70vw;
-    /* box-shadow: inset 0 0 5px black; */
-    aspect-ratio: cos(30deg);
-    clip-path: polygon(-60% 50%,50% 100%,160% 50%,50% 0);
-    background: #3B8686;
+.fenetre::backdrop { background: rgb(0 0 0 / 0.5); overflow: hidden; overscroll-behavior: contain; }
+.fenetre-haut {
     display: flex;
     align-items: center;
-    justify-content: center;
+    justify-content: space-between;
+    margin-bottom: var(--espace-1);
+    padding: var(--espace-1) var(--espace-1) var(--espace-3) var(--espace-4);
+    border-bottom: 1px solid var(--filet);
+}
+.fenetre-haut h2 { font-size: var(--titre-fenetre); font-weight: 500; line-height: 1.5; }
+/* ---------- Réglages ---------- */
+.reglages { padding: var(--espace-4); }
+.reglages h3 { margin: 0; font-size: 1rem; font-weight: 500; line-height: 1.5; }
+.reglages section + section { margin-top: var(--espace-4); }
+.reglage { margin-top: var(--espace-2); }
+.reglage-ligne { display: flex; align-items: center; gap: var(--espace-2); }
+.reglage-ligne output { white-space: nowrap; }
+
+.curseur {
+    flex: 1;
+    min-width: 0;
+    height: 2.75rem;
+    margin: 0;
+    background: transparent;
+    appearance: none;
+    cursor: pointer;
+}
+.curseur::-webkit-slider-runnable-track { height: 0.5rem; border: 1px solid var(--bord-curseur); border-radius: 1rem; background: var(--filet); }
+.curseur::-moz-range-track { height: 0.375rem; border: 1px solid var(--bord-curseur); border-radius: 1rem; background: var(--filet); }
+.curseur::-webkit-slider-thumb { width: 1.5rem; height: 1.5rem; margin-top: calc(-0.5rem - 1px); border: 0; border-radius: 50%; background: var(--lien); appearance: none; }
+.curseur::-moz-range-thumb { width: 1.5rem; height: 1.5rem; border: 0; border-radius: 50%; background: var(--lien); }
+
+.interrupteur { display: flex; align-items: center; gap: var(--espace-2); min-height: 2.75rem; cursor: pointer; }
+.interrupteur input {
+    position: relative;
+    flex: none;
+    width: 2.5rem;
+    height: 1.5rem;
+    margin: 0;
+    border: 2px solid var(--gris);
+    border-radius: 2rem;
+    background: var(--papier);
+    appearance: none;
+    cursor: pointer;
+}
+.interrupteur input::before {
+    content: "";
+    position: absolute;
+    top: 0.125rem;
+    left: 0.125rem;
+    width: 1rem;
+    height: 1rem;
+    border-radius: 50%;
+    background: var(--gris);
+}
+.interrupteur input:checked { border-color: var(--lien); background: var(--lien); }
+.interrupteur input:checked::before { left: 1.125rem; background: var(--papier); }
+
+/* ---------- Récapitulatif ---------- */
+.score { padding: var(--espace-1) var(--espace-4) var(--espace-2); font-weight: 600; text-align: center; }
+.recap { list-style: none; }
+.recap li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--espace-2);
+    min-height: 2.75rem;
+    margin: var(--espace-1);
+    padding: var(--espace-1) var(--espace-2) var(--espace-1) var(--espace-4);
+    font-size: 1.25rem;
+}
+.recap li { border-color: var(--nuit-bord); background: var(--nuit-fond) var(--degrade-nuit); text-shadow: none; }
+.recap li.pass { border-color: var(--passe-fond); background: var(--passe-fond) var(--degrade-passe); }
+.recap li.correct { border-color: var(--trouve-fond); background: var(--trouve-fond) var(--degrade-trouve); }
+.recap li.disabled { border-color: var(--rate-fond); background: var(--rate-fond) var(--degrade-rate); }
+.resultat {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--espace-1);
+    padding: 0.125rem var(--espace-2);
+    border-radius: 1rem;
+    background: var(--etiquette);
+    font-size: var(--texte-etiquette);
+    font-weight: 600;
+    letter-spacing: 0;
+    text-shadow: none;
+}
+.resultat .icone { width: 1.125rem; height: 1.125rem; }
+
+@media (max-width: 30rem) {
+    /* Étiquette sous le mot, pour laisser toute la largeur aux mots longs */
+    .recap li { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 0.125rem; padding: var(--espace-2) var(--espace-3); line-height: 1.2; }
 }
 
-#game_2016 div#ingame_option {
-    background-color: var(--password_2016_background);
-}
-span.word_indicator::before {
-    width: 0vh;
-    height: 3vh;
-    background-color: #25252500;
-    transition: 0.25s;
-}
-span.word_indicator {
-    width: 3vh;
-    height: 3vh;
-    background-color: #252525;
-    /* margin: 0.25em; */
-    border-radius: 100%;
-    /* box-shadow: inset -1px -1px 3px black; */
-    /* display: inline-block; */
-    margin: 5px;
-    transition: 0.25s;
-}
-div#game_2016 span.word_indicator {
-    background-color: #252525;
-}
-span.word_indicator.pass {
-    background-color: orange;
-    animation: 0.5s infinite alternate cubic-bezier(0.65, 0.05, 0.36, 1) animation-word-indicator-pass-pending;
-}
-span.word_indicator.disabled, div#game_2016 span.word_indicator.disabled {
-    background-color: #c40d0d;
-}
-#password_ingame_status span.word_indicator.disabled, div#game_2016 #password_ingame_status span.word_indicator.disabled {
-    animation: 0.25s ease-in-out animation-word-indicator-shake;
-}
-span.word_indicator.correct, div#game_2016 span.word_indicator.correct {
-    background-color: var(--password-correct);
+/* ---------- Téléphone couché ---------- */
+@media (orientation: landscape) and (max-height: 30rem) {
+    #title { margin: var(--espace-2) 0; }
+    .partie-centre { padding-block: 0; }
+    .mot { min-height: 3.25rem; }
+    .commandes .bouton { flex-direction: row; gap: var(--espace-2); padding-block: var(--espace-1); }
+    .commandes .rond { width: 2.25rem; height: 2.25rem; }
 }
 
-span.word_indicator.highlighted {
-    outline: 4px solid #f1f1f1;
+/* ---------- Mouvement : seulement si la personne ne l'a pas réduit ---------- */
+@media (prefers-reduced-motion: no-preference) {
+    .jeton { transition: background-color var(--duree); }
+    .chrono { transition: transform var(--duree), margin var(--duree); }
+    .mot.password-changing-word { animation: animation-password-changing-word 0.5s cubic-bezier(0.65, 0.05, 0.36, 1); }
+    .jeton.disabled { animation: animation-word-indicator-shake 0.25s ease-in-out; }
+    /* Le clignotement d'origine, arrêté au bout de 4 secondes */
+    .jeton.pass { animation: animation-word-indicator-pass-pending 0.5s 8 alternate cubic-bezier(0.65, 0.05, 0.36, 1); }
+}
+@keyframes animation-password-changing-word {
+    25%, 75% { border-color: var(--passe); }
+    50% { transform: scaleX(0); }
 }
 @keyframes animation-word-indicator-shake {
-    20% {
-        transform: translateX(var(--password-shake-distance));
-    }
-    40% {
-        transform: translateX(calc(var(--password-shake-distance) * -1));
-    }
-    60% {
-        transform: translateX(var(--password-shake-distance));
-    }
-    80% {
-        transform: translateX(calc(var(--password-shake-distance) * -1));
-    }
+    20%, 60% { transform: translateX(min(1vw, 8px)); }
+    40%, 80% { transform: translateX(max(-1vw, -8px)); }
 }
-
 @keyframes animation-word-indicator-pass-pending {
-    0% {
-        background-color: var(--password-pass);
-    }
-    100% {
-        background-color: var(--password-pass_2);
-    }
+    from { background-color: var(--passe); }
+    to { background-color: var(--passe-2); }
 }
 
-div#password_ingame_status {
-    display: flex;
-    flex-wrap: wrap;
+/* ---------- Contraste forcé (Windows) ---------- */
+@media (forced-colors: active) {
+    .jeton { border: 1px solid CanvasText; }
+    .jeton.highlighted { outline-color: Highlight; }
+    .interrupteur input::before { background: ButtonText; }
+    .interrupteur input:checked { background: Highlight; }
+    .curseur::-webkit-slider-thumb { background: Highlight; }
+    .curseur::-moz-range-thumb { background: Highlight; }
 }
-
-div#password_recap {
-    /* align-items: flex-start; */
-    height: 80vh;
-    /* overflow: auto; */
-    display: flex;
-    justify-content: space-between;
-    flex-direction: column;
-}
-
-div#password_recap_placeholder {
-    height: 80%;
-    overflow: auto;
-}
-
-.password-changing-word {
-    animation: 0.5s cubic-bezier(0.65, 0.05, 0.36, 1) animation-password-changing-word;
-}
-
-@keyframes animation-password-changing-word {
-    25% {
-        
-        border-color: var(--password-pass);
-    }
-    50% {
-        transform: scaleX(0) scale(1);
-    }
-    75% {
-        border-color: var(--password-pass);
-    }
-}
-
-#title {text-transform: uppercase;color: white;font-weight: bold;font-size: xxx-large;margin: 5vh 0;}

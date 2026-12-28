@@ -1,68 +1,174 @@
+const byId = (id) => document.getElementById(id);
+
+const button_password_start = byId("button_password_start");
+const button_password_recap = byId("button_password_recap");
+const button_password_settings = byId("button_password_settings");
+const button_password_invalidate = byId("button_password_invalidate");
+const button_password_pass = byId("button_password_pass");
+const button_password_validate = byId("button_password_validate");
+const password_ingame_status = byId("password_ingame_status");
+const password_ingame_display = byId("password_ingame_display");
+const password_timer = byId("password_timer");
+
+// Icône et texte de chaque résultat : la couleur n'est jamais le seul repère.
+const RESULTS = {
+    correct: { icon: "i-trouve", label: "Trouvé" },
+    disabled: { icon: "i-rate", label: "Raté" },
+    pass: { icon: "i-passe", label: "Passé" },
+    waiting: { icon: "i-non-joue", label: "Non joué" }
+};
+
+let game, global, settings, timer_left;
+
 function init() {
     defaultVariables();
+    bindEvents();
     initPassword();
+    registerServiceWorker();
+}
+
+// Garde le jeu sur l'appareil pour l'ouvrir sans internet (sw.js). Demande https ou localhost.
+function registerServiceWorker() {
+    if (!("serviceWorker" in navigator) || !window.isSecureContext || location.protocol === "file:") return;
+    navigator.serviceWorker.register("sw.js").catch((error) => console.error("Mode hors ligne indisponible :", error));
 }
 
 function defaultVariables() {
     game = {
         words: [],
-        index: 0,
-        passes_left: -1
+        index: 0
     };
     global = {
-        version: [0, 2, 2],
-        debug: false,
-        modal_recap: new bootstrap.Modal(document.getElementById('modal_recap')),
-        modal_settings: new bootstrap.Modal(document.getElementById('modal_settings')),
+        version: [1, 0, 0],
+        modal_recap: byId("modal_recap"),
+        modal_settings: byId("modal_settings"),
         globalTimerInterval: null,
         wordTimerInterval: null,
+        nextWordTimeout: null,
+        showWordTimeout: null,
+        answer_lock_delay: 400, // ms sans réponse possible après un changement de mot
+        answer_locked_until: 0,
         automatic_timed_word_change_delay: 1000
-    },
+    };
     settings = {
-            word_amount: 5,
-            use_timer_global: false,
-            timer_global: 30,
-            use_timer_word: false,
-            timer_word: 5,
-            automatic_timed_word_change: false,
-            passes: -1,
-            show_hints: false,
-            style: "2016"
+        word_amount: 5,
+        use_api: false, // false : liste de mots.js, true : trouve-mot.fr
+        use_timer_global: false,
+        timer_global: 30,
+        use_timer_word: false,
+        timer_word: 5
     };
 
     // Affichage de la version
-    document.getElementById("version").innerHTML = `Mot de passe ${global.version.join(".")}`;
-    
-    //Nombre de mot
-    document.getElementById("slider_word_amount").value = settings.word_amount;
-    document.getElementById("slider_word_amount_value").innerHTML = settings.word_amount;
+    byId("version").textContent = `Mot de passe ${global.version.join(".")}`;
 
-    //Activer le chronomètre global
-    document.getElementById("input_timer_global").checked = settings.use_timer_global;
+    // Réglages
+    bindSlider("slider_word_amount", "word_amount", (n) => `${n} ${n > 1 ? "mots" : "mot"}`);
+    bindSlider("slider_timer_global", "timer_global", (n) => `${n} secondes`);
+    bindSlider("slider_timer_word", "timer_word", (n) => `${n} secondes`);
 
-    //Durée totale
-    document.getElementById("slider_timer_global").value = settings.timer_global;
-    document.getElementById("slider_timer_global_value").innerHTML = settings.timer_global;
+    byId("input_use_api").checked = settings.use_api;
+    byId("input_use_api").addEventListener("change", (event) => {
+        settings.use_api = event.target.checked;
+        showMessage("");
+    });
 
-    //Activer le chronomètre par mot
-    document.getElementById("input_timer_word").checked = settings.use_timer_word;
-
-    //Durée par mot
-    document.getElementById("slider_timer_word").value = settings.timer_word;
-    document.getElementById("slider_timer_word_value").innerHTML = settings.timer_word;
-    document.getElementById("checkbox_timer_word_automatic_change").innerHTML = settings.automatic_timed_word_change;
-
-    //Nombre de passes
-    document.getElementById("slider_max_passes").value = settings.passes;
-    document.getElementById("slider_max_passes_value").innerHTML = settings.passes;
-
-    //Activer les indices
-    document.getElementById("input_show_hints").checked = settings.show_hints;
+    // Un seul chronomètre à la fois : activer l'un coupe l'autre
+    byId("input_timer_global").addEventListener("change", (event) => setTimerMode(event.target.checked ? "global" : "none"));
+    byId("input_timer_word").addEventListener("change", (event) => setTimerMode(event.target.checked ? "word" : "none"));
+    setTimerMode("none");
 }
 
-const button_password_invalidate = document.getElementById("button_password_invalidate");
-const button_password_pass = document.getElementById("button_password_pass");
-const button_password_validate = document.getElementById("button_password_validate");
+function bindSlider(id, key, format) {
+    const slider = byId(id);
+    const show = () => {
+        byId(id + "_value").textContent = format(settings[key]);
+        slider.setAttribute("aria-valuetext", format(settings[key]));
+    };
+    slider.value = settings[key];
+    slider.addEventListener("input", () => {
+        settings[key] = parseInt(slider.value);
+        show();
+    });
+    show();
+}
+
+function setTimerMode(mode) {
+    settings.use_timer_global = mode === "global";
+    settings.use_timer_word = mode === "word";
+    byId("input_timer_global").checked = settings.use_timer_global;
+    byId("input_timer_word").checked = settings.use_timer_word;
+}
+
+function bindEvents() {
+    button_password_start.addEventListener("click", initializeWords);
+    button_password_settings.addEventListener("click", () => openModal(global.modal_settings));
+    button_password_recap.addEventListener("click", password_showRecap);
+    byId("exit_button").addEventListener("click", endPassword);
+
+    button_password_invalidate.addEventListener("click", () => answerWord(passwordInvalidate));
+    button_password_pass.addEventListener("click", () => answerWord(passwordPass));
+    button_password_validate.addEventListener("click", () => answerWord(passwordValidate));
+
+    window.addEventListener("resize", fitAll);
+
+    // Clic en dehors de la fenêtre, pour les navigateurs sans l'attribut closedby
+    if (!("closedBy" in HTMLDialogElement.prototype)) {
+        for (const modal of [global.modal_recap, global.modal_settings]) {
+            modal.addEventListener("click", (event) => {
+                const box = modal.getBoundingClientRect();
+                const inside = event.clientX >= box.left && event.clientX <= box.right
+                    && event.clientY >= box.top && event.clientY <= box.bottom;
+                // Un clic déclenché au clavier n'a pas de position (0, 0)
+                if (event.target === modal && !inside && !isAnswerLocked()) modal.close();
+            });
+        }
+    }
+}
+
+function lockAnswers() {
+    global.answer_locked_until = performance.now() + global.answer_lock_delay;
+}
+
+function isAnswerLocked() {
+    return performance.now() < global.answer_locked_until;
+}
+
+// Un double appui ne doit compter que pour le mot affiché, pas pour le suivant
+function answerWord(answer) {
+    if (isAnswerLocked()) return;
+    answer();
+    passwordDisplayNextWord();
+}
+
+function openModal(modal) {
+    if (!modal.open) modal.showModal();
+}
+
+function showMessage(text) {
+    byId("home_message").textContent = text;
+}
+
+function createIcon(name) {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+    svg.setAttribute("class", "icone");
+    svg.setAttribute("aria-hidden", "true");
+    use.setAttribute("href", "#" + name);
+    svg.append(use);
+    return svg;
+}
+
+// Tire des mots au hasard dans MOTS (mots.js), sans doublon
+function drawWordsFromList() {
+    const remaining = [...MOTS];
+    const word_arr = [];
+    while (word_arr.length < settings.word_amount && remaining.length > 0) {
+        const [word] = remaining.splice(Math.floor(Math.random() * remaining.length), 1);
+        word_arr.push({ id: word_arr.length, word: word.toUpperCase(), status: "waiting" });
+    }
+    return word_arr;
+}
 
 async function fetchWordsfromAPI() {
     const PASSWORD_WEBSITE_API = 'https://trouve-mot.fr/api/random/';
@@ -75,11 +181,6 @@ async function fetchWordsfromAPI() {
             status: "waiting"
         }));
 
-        if (word_arr.length > 0) {
-            button_password_invalidate.disabled = false;
-            button_password_pass.disabled = false;
-            button_password_validate.disabled = false;
-        }
         return word_arr;
     } catch (error) {
         console.error('Error fetching ' + PASSWORD_WEBSITE_API + ' data:', error);
@@ -88,95 +189,68 @@ async function fetchWordsfromAPI() {
 }
 
 async function initializeWords() {
+    showMessage("");
+    button_password_start.disabled = true;
+    button_password_start.textContent = "Tirage des mots…";
+
     game.index = 0;
-    game.words = await fetchWordsfromAPI();
+    game.words = settings.use_api ? await fetchWordsfromAPI() : drawWordsFromList();
+
+    button_password_start.disabled = false;
+    button_password_start.textContent = "Lancer";
 
     if (game.words.length === 0) {
-        alert("Aucun mot trouvé");
+        button_password_recap.hidden = true;
+        showMessage(settings.use_api
+            ? "Impossible de tirer des mots sur trouve-mot.fr. Vérifiez la connexion internet, ou désactivez trouve-mot.fr dans Paramètres."
+            : "La liste de mots est vide.");
+        button_password_start.focus();
         return;
     }
 
-    password_ingame_status.innerHTML = "";
+    password_ingame_status.replaceChildren();
     for (const word of game.words) {
-        const span = document.createElement("span");
-        span.classList.add("word_indicator");
-        span.dataset.id = word.id; // 🔑 lien DOM ↔ mot
-        password_ingame_status.appendChild(span);
+        const token = document.createElement("li");
+        token.classList.add("jeton");
+        token.dataset.id = word.id; // 🔑 lien DOM ↔ mot
+        password_ingame_status.appendChild(token);
+        updateIndicator(word);
     }
 
-    startPassword()
+    startPassword();
 }
 
 function initPassword() {
-    if (!window.navigator.onLine) {
-        alert(global.current_language_strings.password_internet_requierement);
-        return;
-    }
     game.index = 0;
     game.words = [];
 }
 
 function startPassword() {
-    document.getElementById("rules").classList.add("d-none");
+    byId("home").hidden = true;
+    byId("game").hidden = false;
+    window.scrollTo(0, 0);
 
-    document.getElementById("title").classList.add("d-none");
-    document.getElementById("credits").classList.add("d-none");
-    document.getElementById("button_password_settings").classList.add("d-none");
-    document.getElementById("button_password_start").classList.add("d-none");
-    document.getElementById("button_password_recap").classList.add("d-none");
-    document.getElementById("exit_button").classList.remove("d-none");
+    password_timer.hidden = !(settings.use_timer_global || settings.use_timer_word);
 
-    document.getElementById("password_controls").classList.remove("not-started");
-    document.getElementById("password_controls").classList.remove("not-started");
-    document.getElementById("password_controls").classList.add("started");
-    document.getElementById("password_ingame_content").classList.remove("not-started");
-    document.getElementById("password_ingame_content").classList.add("started");
-
-    //Action enabled
-    disableActionButtons(false);
-
+    showWord("");
     passwordDisplayNextWord();
+    password_ingame_display.focus();
 
     if (settings.use_timer_global == true) {
-        document.getElementById("password_timer").classList.remove("d-none");
         initTimerGlobal();
-    }
-
-    if (settings.use_timer_word == true) {
-        document.getElementById("password_timer").classList.remove("d-none");
-        initTimerWord();
     }
 }
 
 function endPassword() {
-    document.getElementById("rules").classList.remove("d-none");
+    clearInterval(global.globalTimerInterval);
+    clearInterval(global.wordTimerInterval);
+    clearTimeout(global.nextWordTimeout);
+    clearTimeout(global.showWordTimeout);
 
-    document.getElementById("title").classList.remove("d-none");
-    document.getElementById("credits").classList.remove("d-none");
-    document.getElementById("button_password_start").classList.remove("d-none");
-    document.getElementById("password_timer").classList.add("d-none");
-    document.getElementById("button_password_settings").classList.remove("d-none");
-    document.getElementById("button_password_recap").classList.remove("d-none");
-    document.getElementById("exit_button").classList.add("d-none");
-
-    document.getElementById("password_ingame_content").classList.remove("started");
-    document.getElementById("password_ingame_content").classList.add("not-started");
-    document.getElementById("password_controls").classList.remove("started");
-    document.getElementById("password_controls").classList.add("not-started");
-
-    //Action enabled
-    disableActionButtons(false);
-
-    document.getElementById("password_ingame_status").innerHTML = "";
-    document.getElementById("password_ingame_display").innerHTML = "...";
-
-    if (settings.use_timer_global == true) {
-        clearInterval(global.globalTimerInterval);
-    }
-
-    if (settings.use_timer_word == true) {
-        clearInterval(global.wordTimerInterval);
-    }
+    byId("game").hidden = true;
+    byId("home").hidden = false;
+    button_password_recap.hidden = false;
+    button_password_start.focus();
 }
 
 function disableActionButtons(value) {
@@ -186,17 +260,51 @@ function disableActionButtons(value) {
 }
 
 function highlightWord(word) {
-    const indicator = password_ingame_status.querySelector(`[data-id="${word.id}"]`);
-    if (indicator) {
-        indicator.classList.add("highlighted");
+    for (const token of password_ingame_status.children) {
+        const current = token.dataset.id === String(word.id);
+        token.classList.toggle("highlighted", current);
+        if (current) token.setAttribute("aria-current", "step");
+        else token.removeAttribute("aria-current");
     }
 }
 
-function updateIndicator(word, classesToAdd = [], classesToRemove = []) {
-    const indicator = password_ingame_status.querySelector(`[data-id="${word.id}"]`);
-    if (!indicator) return;
-    indicator.classList.remove(...classesToRemove);
-    indicator.classList.add(...classesToAdd);
+function updateIndicator(word) {
+    const token = password_ingame_status.querySelector(`[data-id="${word.id}"]`);
+    if (!token) return;
+    const result = RESULTS[word.status];
+    const label = document.createElement("span");
+    label.className = "visuellement-cache";
+    label.textContent = `Mot ${word.id + 1} : ${result.label}`;
+
+    token.classList.remove("correct", "disabled", "pass", "waiting");
+    token.classList.add(word.status);
+    token.replaceChildren(label);
+    if (word.status !== "waiting") token.append(createIcon(result.icon));
+}
+
+function showWord(text) {
+    const element = password_ingame_display.querySelector(".ajuste");
+    element.textContent = text;
+    fitText(element);
+}
+
+// Réduit un mot trop long pour qu'il s'affiche en entier, sans descendre sous 19 px :
+// c'est la taille à partir de laquelle un texte gras compte comme « grand » pour le contraste.
+function fitText(element) {
+    element.classList.remove("coupe");
+    element.style.fontSize = "";
+    element.style.letterSpacing = "";
+    if (element.scrollWidth <= element.clientWidth) return;
+
+    element.style.letterSpacing = "0";
+    const size = parseFloat(getComputedStyle(element).fontSize);
+    const fitted = Math.floor(size * Math.min(1, element.clientWidth / element.scrollWidth));
+    element.style.fontSize = Math.max(fitted, 19) + "px";
+    if (element.scrollWidth > element.clientWidth) element.classList.add("coupe");
+}
+
+function fitAll() {
+    document.querySelectorAll(".ajuste").forEach(fitText);
 }
 
 function passwordDisplayNextWord() {
@@ -207,6 +315,7 @@ function passwordDisplayNextWord() {
         return;
     }
     disableActionButtons(false);
+    lockAnswers();
 
     if (settings.use_timer_word == true) {
         initTimerWord()
@@ -215,8 +324,9 @@ function passwordDisplayNextWord() {
     const word = game.words[index];
     password_ingame_display.classList.remove("password-changing-word");
     setTimeout(() => password_ingame_display.classList.add("password-changing-word"), 1);
-    setTimeout(() => {
-        password_ingame_display.innerHTML = word.word;
+    clearTimeout(global.showWordTimeout);
+    global.showWordTimeout = setTimeout(() => {
+        showWord(word.word);
     }, 250);
 
     highlightWord(word);
@@ -226,8 +336,8 @@ function passwordValidate() {
     const index = game.index;
     const word = game.words[index];
 
-    updateIndicator(word, ["correct"], ["highlighted", "pass"]);
     word.status = "correct";
+    updateIndicator(word);
 
     game.index++;
 }
@@ -236,8 +346,8 @@ function passwordInvalidate() {
     const index = game.index;
     const word = game.words[index];
 
-    updateIndicator(word, ["disabled"], ["highlighted", "pass"]);
     word.status = "disabled";
+    updateIndicator(word);
 
     game.index++;
 }
@@ -246,35 +356,39 @@ function passwordPass() {
     const index = game.index;
     const word = game.words[index];
 
-    updateIndicator(word, ["pass"], ["highlighted"]);
     word.status = "pass";
+    updateIndicator(word);
 
     // 🔄 le "pass" revient en fin de liste
     game.words.push(word);
     game.index++;
 }
 
+function showTime(duration) {
+    // Alerte sur les 5 dernières secondes, ou la seconde moitié d'un temps très court
+    password_timer.classList.toggle("urgent", timer_left <= Math.min(5, Math.floor(duration / 2)));
+    password_timer.textContent = timer_left;
+}
+
 function initTimerGlobal() {
     clearInterval(global.globalTimerInterval);
     timer_left = settings.timer_global;
 
-    const element = document.getElementById("password_timer");
-    element.innerHTML = timer_left;
+    showTime(settings.timer_global);
 
     global.globalTimerInterval = setInterval(() => {
         timer_left--;
-        element.innerHTML = timer_left;
+        showTime(settings.timer_global);
 
         if (timer_left <= 0) {
             clearInterval(global.globalTimerInterval);
             password_displayRecap(); // fin de partie quand le chrono global est terminé
         }
-        console.log(timer_left)
     }, 1000);
 }
 
 function passwordDisplayNextWordDelayed() {
-    setTimeout(function() {
+    global.nextWordTimeout = setTimeout(function() {
         initTimerWord()
         passwordDisplayNextWord();
     }, global.automatic_timed_word_change_delay)
@@ -284,46 +398,51 @@ function initTimerWord() {
     clearInterval(global.wordTimerInterval);
     timer_left = settings.timer_word;
 
-    const element = document.getElementById("password_timer");
-    element.innerHTML = timer_left;
+    showTime(settings.timer_word);
 
     global.wordTimerInterval = setInterval(() => {
         timer_left--;
-        element.innerHTML = timer_left;
+        showTime(settings.timer_word);
 
         if (timer_left <= 0) {
             clearInterval(global.wordTimerInterval);
-            console.log("next word"); // fin de partie quand le chrono global est terminé
             disableActionButtons(true);
             passwordInvalidate()
             passwordDisplayNextWordDelayed()
         }
-        console.log(timer_left)
     }, 1000);
 }
 
 function password_displayRecap() {
     endPassword();
-
-    const data = game.words;
-
-    // supprimer les doublons par "id"
-    const reduced = Object.values(
-    data.reduce((acc, item) => {
-        acc[item.id] = item; // garde le dernier trouvé pour chaque id
-        return acc;
-    }, {})
-    );
-
-    // trier par id croissant
-    const sorted = reduced.sort((a, b) => a.id - b.id);
-
-    password_recap_placeholder.innerHTML = "";
-    for (const word of sorted) {
-        password_recap_placeholder.innerHTML += 
-            `<div class='centered recap_word password-shield ${word.status}'>
-                <div><span>${word.word}</span></div>
-            </div>`;
-    }
-    global.modal_recap.show();
+    // Un double appui sur la dernière réponse ne doit pas fermer le récapitulatif aussitôt
+    lockAnswers();
+    global.modal_recap.setAttribute("closedby", "closerequest");
+    setTimeout(() => global.modal_recap.setAttribute("closedby", "any"), global.answer_lock_delay);
+    password_showRecap();
 }
+
+function password_showRecap() {
+    // Un mot passé revient en fin de liste : on ne le garde qu'une fois, dans l'ordre du tirage
+    const words = [...new Set(game.words)].sort((a, b) => a.id - b.id);
+    const found = words.filter((word) => word.status === "correct").length;
+    byId("password_recap_score").textContent =
+        `${found} ${found > 1 ? "mots trouvés" : "mot trouvé"} sur ${words.length}`;
+
+    byId("password_recap_placeholder").replaceChildren(...words.map((word) => {
+        const item = document.createElement("li");
+        const name = document.createElement("span");
+        const result = document.createElement("span");
+        item.className = "ecusson " + word.status;
+        name.className = "ajuste";
+        name.textContent = word.word;
+        result.className = "resultat";
+        result.append(createIcon(RESULTS[word.status].icon), RESULTS[word.status].label);
+        item.append(name, result);
+        return item;
+    }));
+    openModal(global.modal_recap);
+    fitAll();
+}
+
+init();

@@ -1,30 +1,38 @@
 {
   "short_name": "Mot de passe",
   "name": "Mot de passe",
-  "theme_color": "#0dafce",
-  "background_color": "#0dafce",
+  "description": "Faites deviner des mots à votre équipe",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "theme_color": "#0ca0bd",
+  "background_color": "#0ca0bd",
   "display": "fullscreen",
   "orientation": "portrait",
   "icons": [
       {
-          "src": "https://difabiolorenzo.github.io/motdepasse/src/img/icon_48.jpg",
+          "src": "src/img/icon_48.png",
           "type": "image/png",
           "sizes": "48x48",
           "purpose": "any maskable"
       },
       {
-          "src": "https://difabiolorenzo.github.io/motdepasse/src/img/icon_96.jpg",
+          "src": "src/img/icon_96.png",
           "type": "image/png",
           "sizes": "96x96",
           "purpose": "any maskable"
       },
       {
-          "src": "https://difabiolorenzo.github.io/motdepasse/src/img/icon_192.jpg",
+          "src": "src/img/icon_192.png",
           "type": "image/png",
           "sizes": "192x192",
           "purpose": "any maskable"
+      },
+      {
+          "src": "src/img/icon_512.png",
+          "type": "image/png",
+          "sizes": "512x512",
+          "purpose": "any maskable"
       }
-  ],
-  "screenshots": [],
-  "description": "Mot de Passe"
+  ]
 }
